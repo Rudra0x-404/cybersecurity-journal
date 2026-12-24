@@ -84,3 +84,16 @@ python port-scanner-prototype-2.py
 ```
 
 > ⚠️ **Only scan systems you own or have written permission to test.** Unauthorized port scanning may violate laws and network policies.
+
+---
+
+## Security fixes applied
+
+After an automated security review, the following changes were made to both prototypes:
+
+1. **Terminal/log injection via untrusted banner** — Added a `sanitize_banner()` function that replaces any non-printable control character (outside `32 <= ord(c) < 127`) with `?` before printing. Remote banners can no longer inject ANSI escape sequences or forge log lines via CR/LF.
+
+2. **Hardcoded third-party target removed (prototype 1)** — The hardcoded `27.34.65.226` target IP was removed. Prototype 1 now prompts for a target IP, defaulting to `127.0.0.1` if you press Enter. Both scripts print a warning banner before scanning: "Only scan systems you own or have explicit written permission to test."
+
+3. **Unverified banner-match labeling** — CVE matches are now labeled as "POSSIBLE (unverified banner hint)" rather than definitive "ALERT" determinations. Banner substring matching is explicitly noted as a hint only, not a vulnerability confirmation.
+

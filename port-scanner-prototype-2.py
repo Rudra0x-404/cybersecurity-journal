@@ -1,8 +1,14 @@
 import socket
 
-target_ip = input("Enter target IP: ").strip()
+def sanitize_banner(raw):
+    """Strip control characters from remote banner data so it cannot inject
+    terminal escape sequences or forge log lines when printed."""
+    return ''.join(c if 32 <= ord(c) < 127 else '?' for c in raw)
+
+target_ip = input("Enter target IP (default 127.0.0.1): ").strip() or "127.0.0.1"
 start_port = int(input("Enter start port (e.g. 1): ").strip())
 end_port = int(input("Enter end port (e.g. 1024): ").strip())
+print(f"WARNING: Only scan systems you own or have explicit written permission to test.")
 known_vulns = {
     "Apache/2.4.49": "CVE-2021-41773 (Path Traversal / RCE)",
     "vsftpd 2.3.4": "CVE-2011-2523 (Backdoor Command Execution)",
@@ -28,15 +34,16 @@ for port in range(start_port, end_port + 1):
                 if port in (80, 8000, 8080):
                     s.sendall(b"HEAD / HTTP/1.0\r\n\r\n")
                 banner = s.recv(1024).decode("utf-8", errors="ignore").strip()
+                safe_banner = sanitize_banner(banner)
                 if banner:
-                    print(f"    Banner: {banner}", flush=True)
+                    print(f"    Banner: {safe_banner}", flush=True)
                     found_vuln = False
                     for vuln_sig, cve_info in known_vulns.items():
                         if vuln_sig in banner:
-                            print(f"    [!] ALERT: {cve_info}", flush=True)
+                            print(f"    [!] POSSIBLE (unverified banner hint): {cve_info}", flush=True)
                             found_vuln = True
                     if not found_vuln:
-                        print("    [i] No matching CVE in local list.", flush=True)
+                        print("    [i] No matching CVE in local list (banner-based match only).", flush=True)
                 else:
                     print("    Banner: (No banner returned)", flush=True)
             except Exception as e:
